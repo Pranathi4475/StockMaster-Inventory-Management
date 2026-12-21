@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockMaster - Inventory Management</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="header">
+        <h1>StockMaster</h1>
+        <p>Inventory Management System</p>
+    </header>
+
+    <main class="container">
+
+        <!-- Dashboard -->
+        <section class="dashboard">
+
+            <div class="card">
+                <h3>Total Products</h3>
+                <p id="totalProducts">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Total Stock</h3>
+                <p id="totalStock">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Low Stock Items</h3>
+                <p id="lowStock">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Total Inventory Value</h3>
+                <p id="inventoryValue">₹0.00</p>
+            </div>
+
+        </section>
+        <section class="table-section">
+            <h2>Category-wise Stock Summary</h2>
+           <div id="categorySummary"></div>
+        </section> 
+        <!-- Add Product Form -->
+        <section class="form-section">
+
+            <h2 id="formTitle">Add New Product</h2>
+
+            <form id="productForm">
+
+                <input type="hidden" id="productId">
+
+                <input type="text" id="name"
+                    placeholder="Product Name" required>
+
+                <input type="text" id="category"
+                    placeholder="Category" required>
+
+                <input type="number" id="quantity"
+                    placeholder="Quantity" min="0" required>
+
+                <input type="number" id="price"
+                    placeholder="Price" min="0" step="0.01" required>
+
+                <input type="number" id="threshold"
+                    placeholder="Low Stock Threshold" min="0" required>
+
+                <button type="submit" id="submitBtn">
+                    Add Product
+                </button>
+
+                <button type="button" id="cancelBtn"
+                    onclick="resetForm()" hidden>
+                    Cancel Edit
+                </button>
+
+            </form>
+
+        </section>
+
+        <!-- Product Inventory -->
+        <section class="table-section">
+
+            <h2>Product Inventory</h2>
+
+            <!-- Search -->
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search products by name..."
+            >
+
+            <!-- Category Filter -->
+            <select id="categoryFilter">
+                <option value="">All Categories</option>
+            </select>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="productTable">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
