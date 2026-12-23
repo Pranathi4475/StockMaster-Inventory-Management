@@ -3,6 +3,7 @@ package com.stockmaster.stockmaster.controller;
 
 import com.stockmaster.stockmaster.entity.Product;
 import com.stockmaster.stockmaster.service.ProductService;
+import com.stockmaster.stockmaster.dto.DashboardResponse;
 
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // Add product
+    // Add a new product
     @PostMapping
     public Product addProduct(@Valid @RequestBody Product product) {
         return productService.addProduct(product);
@@ -44,7 +45,6 @@ public class ProductController {
     public Product updateProduct(
             @PathVariable Long id,
             @Valid @RequestBody Product product) {
-
         return productService.updateProduct(id, product);
     }
 
@@ -59,5 +59,11 @@ public class ProductController {
     @GetMapping("/low-stock")
     public List<Product> getLowStockProducts() {
         return productService.getLowStockProducts();
+    }
+
+    // Get dashboard statistics
+    @GetMapping("/dashboard")
+    public DashboardResponse getDashboardData() {
+        return productService.getDashboardData();
     }
 }

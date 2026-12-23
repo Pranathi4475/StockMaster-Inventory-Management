@@ -3,11 +3,13 @@ package com.stockmaster.stockmaster.service;
 
 import com.stockmaster.stockmaster.entity.Product;
 import com.stockmaster.stockmaster.repository.ProductRepository;
+import com.stockmaster.stockmaster.dto.DashboardResponse;
 
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
 
 @Service
 public class ProductService {
@@ -62,5 +64,39 @@ public class ProductService {
                         && product.getLowStockThreshold() != null
                         && product.getQuantity() <= product.getLowStockThreshold())
                 .toList();
+    }
+
+    // Calculate dashboard statistics using Java
+    public DashboardResponse getDashboardData() {
+
+        List<Product> products = productRepository.findAll();
+
+        // Calculate total products
+        long totalProducts = products.size();
+
+        // Calculate total stock quantity
+        int totalStock = products.stream()
+                .mapToInt(product -> product.getQuantity())
+                .sum();
+
+        // Calculate low-stock products
+        long lowStock = products.stream()
+                .filter(product ->
+                        product.getQuantity() <= product.getLowStockThreshold())
+                .count();
+
+        // Calculate total inventory value
+        BigDecimal inventoryValue = products.stream()
+                .map(product ->
+                        product.getPrice().multiply(
+                                BigDecimal.valueOf(product.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new DashboardResponse(
+                totalProducts,
+                totalStock,
+                lowStock,
+                inventoryValue
+        );
     }
 }

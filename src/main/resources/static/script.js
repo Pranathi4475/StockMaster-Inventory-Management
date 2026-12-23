@@ -22,7 +22,7 @@ async function loadProducts() {
 
         updateCategoryFilter();
         displayProducts(allProducts);
-        updateDashboard(allProducts);
+        await updateDashboard();
         updateCategorySummary(allProducts);
 
     } catch (error) {
@@ -147,39 +147,32 @@ function displayProducts(products) {
     });
 }
 
-// 5. Update dashboard
-function updateDashboard(products) {
-    document.getElementById("totalProducts").textContent =
-        products.length;
+// 5. Get dashboard calculations from Java backend
+async function updateDashboard() {
+    try {
+        const response = await fetch(`${API_URL}/dashboard`);
 
-    const totalQuantity = products.reduce(
-        (sum, product) =>
-            sum + Number(product.quantity || 0),
-        0
-    );
+        if (!response.ok) {
+            throw new Error("Unable to load dashboard data");
+        }
 
-    document.getElementById("totalStock").textContent =
-        totalQuantity;
+        const data = await response.json();
 
-    const lowStockCount = products.filter(
-        product =>
-            Number(product.quantity) <=
-            Number(product.lowStockThreshold)
-    ).length;
+        document.getElementById("totalProducts").textContent =
+            data.totalProducts;
 
-    document.getElementById("lowStock").textContent =
-        lowStockCount;
+        document.getElementById("totalStock").textContent =
+            data.totalStock;
 
-    const totalValue = products.reduce(
-        (sum, product) =>
-            sum +
-            (Number(product.quantity || 0) *
-             Number(product.price || 0)),
-        0
-    );
+        document.getElementById("lowStock").textContent =
+            data.lowStock;
 
-    document.getElementById("inventoryValue").textContent =
-        "₹" + totalValue.toFixed(2);
+        document.getElementById("inventoryValue").textContent =
+            "₹" + Number(data.inventoryValue).toFixed(2);
+
+    } catch (error) {
+        console.error("Dashboard error:", error);
+    }
 }
 
 // 6. Category-wise stock summary
