@@ -1,5 +1,6 @@
 
 const API_URL = "/api/products";
+
 let allProducts = [];
 
 const productForm = document.getElementById("productForm");
@@ -9,7 +10,7 @@ const categoryFilter = document.getElementById("categoryFilter");
 
 document.addEventListener("DOMContentLoaded", loadProducts);
 
-// 1. Load products from backend
+// 1. Load all products from Java backend
 async function loadProducts() {
     try {
         const response = await fetch(API_URL);
@@ -21,13 +22,14 @@ async function loadProducts() {
         allProducts = await response.json();
 
         updateCategoryFilter();
-        displayProducts(allProducts);
         await updateDashboard();
-        updateCategorySummary(allProducts);
+        await updateCategorySummary();
+
+        await searchProducts();
 
     } catch (error) {
+        console.error("Loading error:", error);
         alert("Unable to load products. Please check the backend.");
-        console.error(error);
     }
 }
 
@@ -48,8 +50,10 @@ function updateCategoryFilter() {
 
     categories.forEach(category => {
         const option = document.createElement("option");
+
         option.value = category;
         option.textContent = category;
+
         categoryFilter.appendChild(option);
     });
 
@@ -58,33 +62,52 @@ function updateCategoryFilter() {
     }
 }
 
-// 3. Search and filter products
-function filterProducts() {
-    const searchText = searchInput.value.toLowerCase();
+// 3. Search products using Java backend
+async function searchProducts() {
+    const searchText = searchInput.value.trim();
     const selectedCategory = categoryFilter.value;
 
-    const filteredProducts = allProducts.filter(product => {
-        const matchesName =
-            product.name.toLowerCase().includes(searchText);
+    try {
+        let products;
 
-        const matchesCategory =
-            selectedCategory === "" ||
-            product.category === selectedCategory;
+        if (searchText === "") {
+            products = allProducts;
+        } else {
+            const response = await fetch(
+                `${API_URL}/search?name=${encodeURIComponent(searchText)}`
+            );
 
-        return matchesName && matchesCategory;
-    });
+            if (!response.ok) {
+                throw new Error("Unable to search products");
+            }
 
-    displayProducts(filteredProducts);
+            products = await response.json();
+        }
+
+        // Apply category filter
+        if (selectedCategory !== "") {
+            products = products.filter(
+                product => product.category === selectedCategory
+            );
+        }
+
+        displayProducts(products);
+
+    } catch (error) {
+        console.error("Search error:", error);
+        productTable.innerHTML =
+            '<tr><td colspan="7">Unable to search products.</td></tr>';
+    }
 }
 
-searchInput.addEventListener("input", filterProducts);
-categoryFilter.addEventListener("change", filterProducts);
+searchInput.addEventListener("input", searchProducts);
+categoryFilter.addEventListener("change", searchProducts);
 
 // 4. Display products in table
 function displayProducts(products) {
     productTable.innerHTML = "";
 
-    if (products.length === 0) {
+    if (!products || products.length === 0) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
@@ -93,10 +116,12 @@ function displayProducts(products) {
 
         row.appendChild(cell);
         productTable.appendChild(row);
+
         return;
     }
 
     products.forEach(product => {
+
         const isLowStock =
             Number(product.quantity) <=
             Number(product.lowStockThreshold);
@@ -113,10 +138,12 @@ function displayProducts(products) {
 
         values.forEach(value => {
             const cell = document.createElement("td");
+
             cell.textContent = value;
             row.appendChild(cell);
         });
 
+        // Stock status
         const statusCell = document.createElement("td");
 
         statusCell.textContent =
@@ -127,14 +154,17 @@ function displayProducts(products) {
 
         row.appendChild(statusCell);
 
+        // Action buttons
         const actionCell = document.createElement("td");
 
         const editButton = document.createElement("button");
+
         editButton.textContent = "Edit";
         editButton.className = "action-btn";
         editButton.onclick = () => editProduct(product);
 
         const deleteButton = document.createElement("button");
+
         deleteButton.textContent = "Delete";
         deleteButton.className = "action-btn delete-btn";
         deleteButton.onclick = () => deleteProduct(product.id);
@@ -143,6 +173,7 @@ function displayProducts(products) {
         actionCell.appendChild(deleteButton);
 
         row.appendChild(actionCell);
+
         productTable.appendChild(row);
     });
 }
@@ -175,38 +206,42 @@ async function updateDashboard() {
     }
 }
 
-// 6. Category-wise stock summary
-function updateCategorySummary(products) {
+// 6. Get category-wise stock summary from Java backend
+async function updateCategorySummary() {
     const summary = document.getElementById("categorySummary");
 
-    const categories = {};
+    try {
+        const response = await fetch(`${API_URL}/category-summary`);
 
-    products.forEach(product => {
-        const category = product.category;
+        if (!response.ok) {
+            throw new Error("Unable to load category summary");
+        }
 
-        categories[category] =
-            (categories[category] || 0) +
-            Number(product.quantity || 0);
-    });
+        const categories = await response.json();
 
-    summary.innerHTML = "";
+        summary.innerHTML = "";
 
-    for (const category in categories) {
-        const item = document.createElement("p");
+        categories.forEach(item => {
+            const element = document.createElement("p");
 
-        item.textContent =
-            category + ": " + categories[category] + " items";
+            element.textContent =
+                item.category + ": " + item.totalStock + " items";
 
-        item.style.padding = "10px";
-        item.style.marginBottom = "5px";
-        item.style.background = "#eff6ff";
-        item.style.borderRadius = "6px";
+            element.style.padding = "10px";
+            element.style.marginBottom = "5px";
+            element.style.background = "#eff6ff";
+            element.style.borderRadius = "6px";
 
-        summary.appendChild(item);
-    }
+            summary.appendChild(element);
+        });
 
-    if (Object.keys(categories).length === 0) {
-        summary.textContent = "No products available.";
+        if (categories.length === 0) {
+            summary.textContent = "No products available.";
+        }
+
+    } catch (error) {
+        console.error("Category summary error:", error);
+        summary.textContent = "Unable to load category summary.";
     }
 }
 
@@ -253,7 +288,6 @@ productForm.addEventListener("submit", async function(event) {
         resetForm();
 
         await loadProducts();
-        filterProducts();
 
     } catch (error) {
         alert(error.message);
@@ -292,7 +326,9 @@ async function deleteProduct(id) {
         "Are you sure you want to delete this product?"
     );
 
-    if (!confirmed) return;
+    if (!confirmed) {
+        return;
+    }
 
     try {
         const response = await fetch(
@@ -307,7 +343,6 @@ async function deleteProduct(id) {
         alert("Product deleted successfully!");
 
         await loadProducts();
-        filterProducts();
 
     } catch (error) {
         alert(error.message);

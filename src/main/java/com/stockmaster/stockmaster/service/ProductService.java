@@ -1,14 +1,17 @@
 
 package com.stockmaster.stockmaster.service;
 
+import com.stockmaster.stockmaster.dto.CategorySummaryResponse;
+import com.stockmaster.stockmaster.dto.DashboardResponse;
 import com.stockmaster.stockmaster.entity.Product;
 import com.stockmaster.stockmaster.repository.ProductRepository;
-import com.stockmaster.stockmaster.dto.DashboardResponse;
 
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.math.BigDecimal;
 
 @Service
@@ -29,6 +32,11 @@ public class ProductService {
     // Get all products
     public List<Product> getAllProducts() {
         return productRepository.findAll();
+    }
+
+    // Search products by name using Java
+    public List<Product> searchProducts(String name) {
+        return productRepository.findByNameContainingIgnoreCase(name);
     }
 
     // Get product by ID
@@ -71,21 +79,17 @@ public class ProductService {
 
         List<Product> products = productRepository.findAll();
 
-        // Calculate total products
         long totalProducts = products.size();
 
-        // Calculate total stock quantity
         int totalStock = products.stream()
-                .mapToInt(product -> product.getQuantity())
+                .mapToInt(Product::getQuantity)
                 .sum();
 
-        // Calculate low-stock products
         long lowStock = products.stream()
                 .filter(product ->
                         product.getQuantity() <= product.getLowStockThreshold())
                 .count();
 
-        // Calculate total inventory value
         BigDecimal inventoryValue = products.stream()
                 .map(product ->
                         product.getPrice().multiply(
@@ -98,5 +102,24 @@ public class ProductService {
                 lowStock,
                 inventoryValue
         );
+    }
+
+    // Calculate category-wise stock summary using Java
+    public List<CategorySummaryResponse> getCategorySummary() {
+
+        Map<String, Integer> summary = productRepository.findAll()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        Product::getCategory,
+                        Collectors.summingInt(Product::getQuantity)
+                ));
+
+        return summary.entrySet()
+                .stream()
+                .map(entry -> new CategorySummaryResponse(
+                        entry.getKey(),
+                        entry.getValue()
+                ))
+                .toList();
     }
 }

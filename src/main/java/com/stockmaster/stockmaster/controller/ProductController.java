@@ -3,8 +3,9 @@ package com.stockmaster.stockmaster.controller;
 
 import com.stockmaster.stockmaster.entity.Product;
 import com.stockmaster.stockmaster.service.ProductService;
+import com.stockmaster.stockmaster.dto.CategorySummaryResponse;
 import com.stockmaster.stockmaster.dto.DashboardResponse;
-
+import com.stockmaster.stockmaster.dto.CategorySummaryResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,14 +33,22 @@ public class ProductController {
     public List<Product> getAllProducts() {
         return productService.getAllProducts();
     }
-
+    // Search products by name
+    @GetMapping("/search")
+    public List<Product> searchProducts(@RequestParam String name) {
+        return productService.searchProducts(name);
+    }
     // Get product by ID
     @GetMapping("/{id}")
     public Product getProductById(@PathVariable Long id) {
         return productService.getProductById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
     }
-
+    // Get category-wise stock summary
+    @GetMapping("/category-summary")
+    public List<CategorySummaryResponse> getCategorySummary() {
+      return productService.getCategorySummary();
+    }
     // Update product
     @PutMapping("/{id}")
     public Product updateProduct(
