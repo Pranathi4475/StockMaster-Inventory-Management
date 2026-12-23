@@ -5,7 +5,7 @@ import com.stockmaster.stockmaster.entity.Product;
 import com.stockmaster.stockmaster.service.ProductService;
 import com.stockmaster.stockmaster.dto.CategorySummaryResponse;
 import com.stockmaster.stockmaster.dto.DashboardResponse;
-import com.stockmaster.stockmaster.dto.CategorySummaryResponse;
+
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,22 +33,33 @@ public class ProductController {
     public List<Product> getAllProducts() {
         return productService.getAllProducts();
     }
-    // Search products by name
+
+    // Search products by name and optionally by category
     @GetMapping("/search")
-    public List<Product> searchProducts(@RequestParam String name) {
+    public List<Product> searchProducts(
+            @RequestParam String name,
+            @RequestParam(required = false) String category) {
+
+        if (category != null && !category.isBlank()) {
+            return productService.searchAndFilterProducts(name, category);
+        }
+
         return productService.searchProducts(name);
     }
+
     // Get product by ID
     @GetMapping("/{id}")
     public Product getProductById(@PathVariable Long id) {
         return productService.getProductById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
     }
+
     // Get category-wise stock summary
     @GetMapping("/category-summary")
     public List<CategorySummaryResponse> getCategorySummary() {
-      return productService.getCategorySummary();
+        return productService.getCategorySummary();
     }
+
     // Update product
     @PutMapping("/{id}")
     public Product updateProduct(
@@ -68,6 +79,13 @@ public class ProductController {
     @GetMapping("/low-stock")
     public List<Product> getLowStockProducts() {
         return productService.getLowStockProducts();
+    }
+
+    // Filter products by category
+    @GetMapping("/filter")
+    public List<Product> filterProductsByCategory(
+            @RequestParam String category) {
+        return productService.filterProductsByCategory(category);
     }
 
     // Get dashboard statistics

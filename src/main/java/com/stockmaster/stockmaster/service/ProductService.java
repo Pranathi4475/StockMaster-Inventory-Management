@@ -103,7 +103,15 @@ public class ProductService {
                 inventoryValue
         );
     }
-
+    // Filter products by category using Java
+    public List<Product> filterProductsByCategory(String category) {
+      return productRepository.findByCategoryIgnoreCase(category);
+    }
+    // Search products by name and category together
+    public List<Product> searchAndFilterProducts(String name, String category) {
+      return productRepository
+            .findByNameContainingIgnoreCaseAndCategoryIgnoreCase(name, category);
+  }
     // Calculate category-wise stock summary using Java
     public List<CategorySummaryResponse> getCategorySummary() {
 

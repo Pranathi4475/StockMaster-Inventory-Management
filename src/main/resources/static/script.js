@@ -24,7 +24,6 @@ async function loadProducts() {
         updateCategoryFilter();
         await updateDashboard();
         await updateCategorySummary();
-
         await searchProducts();
 
     } catch (error) {
@@ -62,7 +61,7 @@ function updateCategoryFilter() {
     }
 }
 
-// 3. Search products using Java backend
+// 3. Search and filter products using Java backend
 async function searchProducts() {
     const searchText = searchInput.value.trim();
     const selectedCategory = categoryFilter.value;
@@ -70,9 +69,24 @@ async function searchProducts() {
     try {
         let products;
 
-        if (searchText === "") {
-            products = allProducts;
-        } else {
+        // Both search and category filter
+        if (searchText !== "" && selectedCategory !== "") {
+
+            const response = await fetch(
+                `${API_URL}/search?name=${encodeURIComponent(searchText)}&category=${encodeURIComponent(selectedCategory)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to search and filter products");
+            }
+
+            products = await response.json();
+
+        }
+
+        // Search only
+        else if (searchText !== "") {
+
             const response = await fetch(
                 `${API_URL}/search?name=${encodeURIComponent(searchText)}`
             );
@@ -82,21 +96,36 @@ async function searchProducts() {
             }
 
             products = await response.json();
+
         }
 
-        // Apply category filter
-        if (selectedCategory !== "") {
-            products = products.filter(
-                product => product.category === selectedCategory
+        // Category filter only
+        else if (selectedCategory !== "") {
+
+            const response = await fetch(
+                `${API_URL}/filter?category=${encodeURIComponent(selectedCategory)}`
             );
+
+            if (!response.ok) {
+                throw new Error("Unable to filter products");
+            }
+
+            products = await response.json();
+
+        }
+
+        // No search or filter
+        else {
+            products = allProducts;
         }
 
         displayProducts(products);
 
     } catch (error) {
-        console.error("Search error:", error);
+        console.error("Search and filter error:", error);
+
         productTable.innerHTML =
-            '<tr><td colspan="7">Unable to search products.</td></tr>';
+            '<tr><td colspan="7">Unable to load products.</td></tr>';
     }
 }
 
