@@ -10,13 +10,26 @@ import java.util.List;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
-    // Search products by name
+    // Existing methods
     List<Product> findByNameContainingIgnoreCase(String name);
 
-    // Filter products by category
     List<Product> findByCategoryIgnoreCase(String category);
 
-    // Search by name and filter by category together
     List<Product> findByNameContainingIgnoreCaseAndCategoryIgnoreCase(
             String name, String category);
+
+    // Get all products belonging to a particular user
+    List<Product> findByOwnerId(Long userId);
+
+    // Search products belonging to a particular user
+    List<Product> findByOwnerIdAndNameContainingIgnoreCase(
+            Long userId, String name);
+
+    // Filter products by category for a particular user
+    List<Product> findByOwnerIdAndCategoryIgnoreCase(
+            Long userId, String category);
+
+    // Search and filter together for a particular user
+    List<Product> findByOwnerIdAndNameContainingIgnoreCaseAndCategoryIgnoreCase(
+            Long userId, String name, String category);
 }

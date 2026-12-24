@@ -1,6 +1,7 @@
 
 package com.stockmaster.stockmaster.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -31,6 +32,12 @@ public class Product {
     @NotNull(message = "Low stock threshold is required")
     @PositiveOrZero(message = "Threshold cannot be negative")
     private Integer lowStockThreshold;
+
+    // User who owns this product
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User owner;
 
     public Product() {
     }
@@ -81,5 +88,13 @@ public class Product {
 
     public void setLowStockThreshold(Integer lowStockThreshold) {
         this.lowStockThreshold = lowStockThreshold;
+    }
+
+    public User getOwner() {
+        return owner;
+    }
+
+    public void setOwner(User owner) {
+        this.owner = owner;
     }
 }

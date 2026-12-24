@@ -2,6 +2,8 @@
 const API_URL = "/api/products";
 
 let allProducts = [];
+let csrfToken = null;
+let csrfHeaderName = null;
 
 const productForm = document.getElementById("productForm");
 const productTable = document.getElementById("productTable");
@@ -10,10 +12,49 @@ const categoryFilter = document.getElementById("categoryFilter");
 
 document.addEventListener("DOMContentLoaded", loadProducts);
 
-// 1. Load all products from Java backend
+// 1. Get CSRF token from Spring Security
+async function getCsrfToken() {
+    const response = await fetch("/api/auth/csrf", {
+        credentials: "same-origin"
+    });
+
+    if (!response.ok) {
+        throw new Error("Unable to get security token");
+    }
+
+    const data = await response.json();
+
+    csrfToken = data.token;
+    csrfHeaderName = data.headerName;
+}
+
+// 2. Common API request function
+async function apiFetch(url, options = {}) {
+
+    const method = (options.method || "GET").toUpperCase();
+
+    if (["POST", "PUT", "DELETE", "PATCH"].includes(method)) {
+
+        if (!csrfToken) {
+            await getCsrfToken();
+        }
+
+        options.headers = {
+            ...options.headers,
+            [csrfHeaderName]: csrfToken
+        };
+    }
+
+    return fetch(url, {
+        ...options,
+        credentials: "same-origin"
+    });
+}
+
+// 3. Load all products from Java backend
 async function loadProducts() {
     try {
-        const response = await fetch(API_URL);
+        const response = await apiFetch(API_URL);
 
         if (!response.ok) {
             throw new Error("Unable to load products");
@@ -32,8 +73,9 @@ async function loadProducts() {
     }
 }
 
-// 2. Update category dropdown
+// 4. Update category dropdown
 function updateCategoryFilter() {
+
     const selectedCategory = categoryFilter.value;
 
     const categories = [
@@ -48,6 +90,7 @@ function updateCategoryFilter() {
         '<option value="">All Categories</option>';
 
     categories.forEach(category => {
+
         const option = document.createElement("option");
 
         option.value = category;
@@ -61,18 +104,20 @@ function updateCategoryFilter() {
     }
 }
 
-// 3. Search and filter products using Java backend
+// 5. Search and filter products
 async function searchProducts() {
+
     const searchText = searchInput.value.trim();
     const selectedCategory = categoryFilter.value;
 
     try {
+
         let products;
 
         // Both search and category filter
         if (searchText !== "" && selectedCategory !== "") {
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_URL}/search?name=${encodeURIComponent(searchText)}&category=${encodeURIComponent(selectedCategory)}`
             );
 
@@ -87,7 +132,7 @@ async function searchProducts() {
         // Search only
         else if (searchText !== "") {
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_URL}/search?name=${encodeURIComponent(searchText)}`
             );
 
@@ -102,7 +147,7 @@ async function searchProducts() {
         // Category filter only
         else if (selectedCategory !== "") {
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_URL}/filter?category=${encodeURIComponent(selectedCategory)}`
             );
 
@@ -122,6 +167,7 @@ async function searchProducts() {
         displayProducts(products);
 
     } catch (error) {
+
         console.error("Search and filter error:", error);
 
         productTable.innerHTML =
@@ -132,11 +178,13 @@ async function searchProducts() {
 searchInput.addEventListener("input", searchProducts);
 categoryFilter.addEventListener("change", searchProducts);
 
-// 4. Display products in table
+// 6. Display products in table
 function displayProducts(products) {
+
     productTable.innerHTML = "";
 
     if (!products || products.length === 0) {
+
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
@@ -166,6 +214,7 @@ function displayProducts(products) {
         ];
 
         values.forEach(value => {
+
             const cell = document.createElement("td");
 
             cell.textContent = value;
@@ -207,10 +256,12 @@ function displayProducts(products) {
     });
 }
 
-// 5. Get dashboard calculations from Java backend
+// 7. Update dashboard
 async function updateDashboard() {
+
     try {
-        const response = await fetch(`${API_URL}/dashboard`);
+
+        const response = await apiFetch(`${API_URL}/dashboard`);
 
         if (!response.ok) {
             throw new Error("Unable to load dashboard data");
@@ -235,12 +286,14 @@ async function updateDashboard() {
     }
 }
 
-// 6. Get category-wise stock summary from Java backend
+// 8. Update category-wise stock summary
 async function updateCategorySummary() {
+
     const summary = document.getElementById("categorySummary");
 
     try {
-        const response = await fetch(`${API_URL}/category-summary`);
+
+        const response = await apiFetch(`${API_URL}/category-summary`);
 
         if (!response.ok) {
             throw new Error("Unable to load category summary");
@@ -251,6 +304,7 @@ async function updateCategorySummary() {
         summary.innerHTML = "";
 
         categories.forEach(item => {
+
             const element = document.createElement("p");
 
             element.textContent =
@@ -269,13 +323,15 @@ async function updateCategorySummary() {
         }
 
     } catch (error) {
+
         console.error("Category summary error:", error);
         summary.textContent = "Unable to load category summary.";
     }
 }
 
-// 7. Add or update product
+// 9. Add or update product
 productForm.addEventListener("submit", async function(event) {
+
     event.preventDefault();
 
     const id = document.getElementById("productId").value;
@@ -296,7 +352,8 @@ productForm.addEventListener("submit", async function(event) {
     const method = id ? "PUT" : "POST";
 
     try {
-        const response = await fetch(url, {
+
+        const response = await apiFetch(url, {
             method: method,
             headers: {
                 "Content-Type": "application/json"
@@ -319,13 +376,15 @@ productForm.addEventListener("submit", async function(event) {
         await loadProducts();
 
     } catch (error) {
+
         alert(error.message);
         console.error(error);
     }
 });
 
-// 8. Edit product
+// 10. Edit product
 function editProduct(product) {
+
     document.getElementById("productId").value = product.id;
     document.getElementById("name").value = product.name;
     document.getElementById("category").value = product.category;
@@ -349,8 +408,9 @@ function editProduct(product) {
     });
 }
 
-// 9. Delete product
+// 11. Delete product
 async function deleteProduct(id) {
+
     const confirmed = confirm(
         "Are you sure you want to delete this product?"
     );
@@ -360,7 +420,8 @@ async function deleteProduct(id) {
     }
 
     try {
-        const response = await fetch(
+
+        const response = await apiFetch(
             `${API_URL}/${id}`,
             { method: "DELETE" }
         );
@@ -374,13 +435,15 @@ async function deleteProduct(id) {
         await loadProducts();
 
     } catch (error) {
+
         alert(error.message);
         console.error(error);
     }
 }
 
-// 10. Reset form
+// 12. Reset form
 function resetForm() {
+
     productForm.reset();
 
     document.getElementById("productId").value = "";
